@@ -15,7 +15,6 @@ let mode = 'draw'; // 'draw' или 'select'
 // Состояние перетаскивания
 let isDragging = false;
 let dragStartMouse = { x: 0, y: 0 };
-let dragStartSquarePos = { x: 0, y: 0 };
 let draggedSquare = null;
 
 // Состояние рамки
@@ -27,30 +26,16 @@ let selectionBox = null;
 // --- ЭЛЕМЕНТЫ ---
 const workspace = document.getElementById('workspace');
 
-// Массив выделенных объектов (исправлено: теперь это глобальная переменная)
+// Массив выделенных объектов
 let selectedSquares = [];
-
-
 
 // Запуск
 initControlPanel();
 
 
-
-
-
-
 // ===== ===== ===== ===== ===== ФУНКЦИИ ===== ===== ===== ===== =====
 
-
-
-
-
-
 // --- КНОПКИ ---
-
-
-
 function initControlPanel() {
     const panel = document.createElement('div');
     panel.classList.add('control-panel');
@@ -88,10 +73,6 @@ function initControlPanel() {
     initSelectionBox();
 }
 
-
-
-
-
 function setMode(newMode) {
     mode = newMode;
 
@@ -113,12 +94,7 @@ function setMode(newMode) {
     }
 }
 
-
-
 // --- ФУНКЦИИ РАБОТЫ С КВАДРАТАМИ ---
-
-
-
 function createSquare(x, y) {
     const square = document.createElement('div');
     square.classList.add('square');
@@ -132,7 +108,7 @@ function createSquare(x, y) {
     const offset = SQUARE_SIZE / 2;
     const rect = workspace.getBoundingClientRect();
 
-    // Координаты так, чтобы квадрат не вылезал за края workspace (рамка workspace = 2px с каждой стороны)
+    // Координаты так, чтобы квадрат не вылезал за края workspace (рамка workspace = 2px с каждой стороны = 4px)
     const rawX = x - rect.left - offset;
     const rawY = y - rect.top - offset;
     const finalX = Math.max(0, Math.min(rawX, rect.width - SQUARE_SIZE - 4));
@@ -154,38 +130,21 @@ function createSquare(x, y) {
     });
 }
 
-
-
-
-
 function setCurrentColor(color) {
     currentColor = color;
 }
 
-
-
 // --- ФУНКЦИИ ВЫДЕЛЕНИЯ ---
-
-
-
 function selectSquare(squareData, append = false) {
     if (!append) deselectAllSquares();
     squareData.element.classList.add('selected');
     selectedSquares.push(squareData);
 }
 
-
-
-
-
 function deselectAllSquares() {
     selectedSquares.forEach(sq => sq.element.classList.remove('selected'));
     selectedSquares = [];
 }
-
-
-
-
 
 function initSelectionBox() {
     selectionBox = document.createElement('div');
@@ -193,31 +152,21 @@ function initSelectionBox() {
     workspace.appendChild(selectionBox);
 }
 
-
-
-
-
 function isRectsOverlap(a, b) {
     return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
 }
 
-
-
-
-
-
 // --- ОБРАБОТЧИКИ СОБЫТИЙ ---
-
-
-
-
-
-
 document.addEventListener('mousedown', function(event) {
     if (event.button !== 0) return;
 
     if (event.target.closest('.control-panel') || event.target === selectionBox) {
         return;
+    }
+
+    // Отключаем стандартное браузерное перетаскивание "призрака" элементов
+    if (workspace.contains(event.target)) {
+        event.preventDefault();
     }
 
     if (mode === 'draw' && workspace.contains(event.target)) {
@@ -238,8 +187,7 @@ document.addEventListener('mousedown', function(event) {
                     deselectAllSquares();
                 }
                 selectSquare(clickedSquare, append);
-            } 
-            else if (append) {
+            } else if (append) {
                 clickedSquare.element.classList.remove('selected');
                 const index = selectedSquares.indexOf(clickedSquare);
                 if (index !== -1) {
@@ -269,10 +217,6 @@ document.addEventListener('mousedown', function(event) {
     }
 });
 
-
-
-
-
 document.addEventListener('mousemove', function(event) {
     if (mode === 'draw') {
         document.body.style.cursor = workspace.contains(event.target) ? 'crosshair' : 'default';
@@ -281,25 +225,43 @@ document.addEventListener('mousemove', function(event) {
     if (mode === 'select') {
         if (isDragging && selectedSquares.length > 0) {
             const rect = workspace.getBoundingClientRect();
+
+            // Границы ровно по внутреннему краю рамки workspace (рамка 2px слева/справа = 4px)
             const minX = 0;
             const maxX = rect.width - SQUARE_SIZE - 4;
             const minY = 0;
             const maxY = rect.height - SQUARE_SIZE - 4;
 
-            const deltaX = event.clientX - dragStartMouse.x;
-            const deltaY = event.clientY - dragStartMouse.y;
+            let deltaX = event.clientX - dragStartMouse.x;
+            let deltaY = event.clientY - dragStartMouse.y;
 
             // Ограничиваем общее смещение по самому крайнему квадрату группы
+            selectedSquares.forEach(sq => {
+                if (sq.startX + deltaX < minX) {
+                    deltaX = minX - sq.startX;
+                } else if (sq.startX + deltaX > maxX) {
+                    deltaX = maxX - sq.startX;
+                }
+
+                if (sq.startY + deltaY < minY) {
+                    deltaY = minY - sq.startY;
+                } else if (sq.startY + deltaY > maxY) {
+                    deltaY = maxY - sq.startY;
+                }
+            });
+
+            // Применяем единое безопасное смещение ко всем выделенным квадратам
             selectedSquares.forEach(sq => {
                 const newX = sq.startX + deltaX;
                 const newY = sq.startY + deltaY;
 
-                sq.element.style.left = `${Math.max(-offset, Math.min(newX, rect.width - SQUARE_SIZE + offset))}px`;
-                sq.element.style.top = `${Math.max(-offset, Math.min(newY, rect.height - SQUARE_SIZE + offset))}px`;
+                sq.element.style.left = `${newX}px`;
+                sq.element.style.top = `${newY}px`;
+                
                 const data = squaresList.find(s => s.id === sq.id);
                 if (data) {
-                    data.x = parseFloat(sq.element.style.left);
-                    data.y = parseFloat(sq.element.style.top);
+                    data.x = newX;
+                    data.y = newY;
                 }
             });
         }
@@ -341,47 +303,29 @@ document.addEventListener('mousemove', function(event) {
     }
 });
 
-
-
-
-
 document.addEventListener('mouseup', function() {
-    if (isDragging) {
-        isDragging = false;
-        draggedSquare = null;
-    }
-    
-    if (isSelecting) {
-        isSelecting = false;
-        selectedSquares = tempSelection;
-        tempSelection = [];
-        selectionBox.style.display = 'none';
-    }
+	if (isDragging) {
+		isDragging = false;
+		draggedSquare = null;
+	}
+	if (isSelecting) {
+		isSelecting = false;
+		selectedSquares = tempSelection;
+		tempSelection = [];
+		selectionBox.style.display = 'none';
+	}
 });
-
-
-
-
-
 document.addEventListener('keydown', function(event) {
-    if ((event.key === 'Delete' || event.key === 'Backspace') && mode === 'select') {
-        if (selectedSquares.length > 0) {
-            selectedSquares.forEach(sq => {
-                sq.element.remove();
-                const index = squaresList.findIndex(s => s.id === sq.id);
-                if (index !== -1) {
-                    squaresList.splice(index, 1);
-                }
-            });
-        selectedSquares = [];
-        }
-    }
+	if ((event.key === 'Delete' || event.key === 'Backspace') && mode === 'select') {
+		if (selectedSquares.length > 0) {
+			selectedSquares.forEach(sq => {
+				sq.element.remove();
+				const index = squaresList.findIndex(s => s.id === sq.id);
+				if (index !== -1) {
+					squaresList.splice(index, 1);
+				}
+			});
+			selectedSquares = [];
+		}
+	}
 });
-
-
-
-
-
-
-
-

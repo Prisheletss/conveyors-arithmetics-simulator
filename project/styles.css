@@ -26,6 +26,7 @@ body {
     box-sizing: border-box;
     pointer-events: auto;
     cursor: crosshair;
+    user-select: none;
 }
 
 .square {
@@ -36,6 +37,8 @@ body {
     background-color: #000;
     border: 2px solid #000;
     border-radius: 4px;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .control-panel {
@@ -131,8 +134,8 @@ body {
 }
 
 .square.selected {
-    border-color: #0ff;
-    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6);
+    border-color: #0ff !important;
+    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6) !important;
     z-index: 10;
 }
 
