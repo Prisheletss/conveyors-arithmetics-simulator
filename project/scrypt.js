@@ -95,7 +95,6 @@ function initControlPanel() {
 function setMode(newMode) {
     mode = newMode;
 
-    // Сбрасываем все временные состояния при смене режима
     deselectAllSquares();
     tempSelection = [];
     isDragging = false;
@@ -103,7 +102,6 @@ function setMode(newMode) {
     isSelecting = false;
     if (selectionBox) selectionBox.style.display = 'none';
 
-    // Обновляем вид кнопок
     document.querySelectorAll('.control-panel button').forEach(btn => {
         btn.classList.remove('selected-mode');
         btn.disabled = false;
@@ -133,19 +131,23 @@ function createSquare(x, y) {
 
     const offset = SQUARE_SIZE / 2;
     const rect = workspace.getBoundingClientRect();
-    const safeX = Math.max(rect.left, Math.min(x, rect.right));
-    const safeY = Math.max(rect.top, Math.min(y, rect.bottom));
 
-    square.style.left = `${safeX - rect.left - offset}px`;
-    square.style.top = `${safeY - rect.top - offset}px`;
+    // Координаты так, чтобы квадрат не вылезал за края workspace (рамка workspace = 2px с каждой стороны)
+    const rawX = x - rect.left - offset;
+    const rawY = y - rect.top - offset;
+    const finalX = Math.max(0, Math.min(rawX, rect.width - SQUARE_SIZE - 4));
+    const finalY = Math.max(0, Math.min(rawY, rect.height - SQUARE_SIZE - 4));
+
+    square.style.left = `${finalX}px`;
+    square.style.top = `${finalY}px`;
 
     workspace.appendChild(square);
 
     squaresList.push({
         element: square,
         id: Date.now() + Math.random(),
-        x: safeX - rect.left - offset,
-        y: safeY - rect.top - offset,
+        x: finalX,
+        y: finalY,
         size: SQUARE_SIZE,
         color: currentColor,
         createdAt: new Date().toISOString()
@@ -279,11 +281,15 @@ document.addEventListener('mousemove', function(event) {
     if (mode === 'select') {
         if (isDragging && selectedSquares.length > 0) {
             const rect = workspace.getBoundingClientRect();
-            const offset = SQUARE_SIZE / 2;
+            const minX = 0;
+            const maxX = rect.width - SQUARE_SIZE - 4;
+            const minY = 0;
+            const maxY = rect.height - SQUARE_SIZE - 4;
 
             const deltaX = event.clientX - dragStartMouse.x;
             const deltaY = event.clientY - dragStartMouse.y;
 
+            // Ограничиваем общее смещение по самому крайнему квадрату группы
             selectedSquares.forEach(sq => {
                 const newX = sq.startX + deltaX;
                 const newY = sq.startY + deltaY;
@@ -367,7 +373,7 @@ document.addEventListener('keydown', function(event) {
                     squaresList.splice(index, 1);
                 }
             });
-            selectedSquares = [];
+        selectedSquares = [];
         }
     }
 });
