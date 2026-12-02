@@ -131,8 +131,8 @@ body {
 }
 
 .square.selected {
-    border-color: #0ff !important;
-    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6) !important;
+    border-color: #0ff;
+    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6);
     z-index: 10;
 }
 
