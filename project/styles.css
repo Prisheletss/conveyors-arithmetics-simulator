@@ -27,6 +27,17 @@ body {
     pointer-events: auto;
     cursor: crosshair;
     user-select: none;
+    overflow: hidden;
+}
+
+/* Внутренний слой огромного пространства внутри #workspace */
+#canvas-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5000px;
+    height: 5000px;
+    transform-origin: 0 0;
 }
 
 .square {
