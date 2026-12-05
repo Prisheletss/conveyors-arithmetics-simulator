@@ -14,18 +14,28 @@ body {
 }
 
 #workspace {
-    position: absolute;
-    left: 50%;
-    top: 10%;
-    transform: translateX(-50%);
-    width: 80vw;
-    height: 80vh;
+    position: fixed;
+    left: 0;
+    top: 60px;
+    width: 100vw;
+    height: calc(100vh - 60px);
     background-color: #1a1a2e;
-    border: 2px solid #4a4a6c;
-    border-radius: 8px;
+    border-top: 2px solid #4a4a6c;
     box-sizing: border-box;
     pointer-events: auto;
     cursor: crosshair;
+    user-select: none;
+    overflow: hidden;
+}
+
+/* Внутренний слой огромного пространства внутри #workspace */
+#canvas-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5000px;
+    height: 5000px;
+    transform-origin: 0 0;
 }
 
 .square {
@@ -36,6 +46,8 @@ body {
     background-color: #000;
     border: 2px solid #000;
     border-radius: 4px;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .control-panel {
@@ -131,8 +143,8 @@ body {
 }
 
 .square.selected {
-    border-color: #0ff;
-    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6);
+    border-color: #0ff !important;
+    box-shadow: 0 0 0 2px rgba(0, 255, 255, 0.6) !important;
     z-index: 10;
 }
 
