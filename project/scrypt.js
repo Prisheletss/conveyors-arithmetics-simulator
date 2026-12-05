@@ -112,8 +112,8 @@ function screenToWorld(clientX, clientY) {
 function clampCamera() {
     const rect = workspace.getBoundingClientRect();
     // Внутренний размер workspace без учёта рамки (2px с каждой стороны = 4px)
-    const viewW = rect.width - 4;
-    const viewH = rect.height - 4;
+    const viewW = workspace.clientWidth;
+    const viewH = workspace.clientHeight;
 
     // Минимальный зум, при котором полотно 5000x5000 полностью закрывает окно
     const minZoom = Math.max(viewW / WORLD_SIZE, viewH / WORLD_SIZE);
