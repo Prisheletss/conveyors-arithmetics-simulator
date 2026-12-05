@@ -48,7 +48,9 @@ body {
     border-radius: 4px;
     user-select: none;
     -webkit-user-drag: none;
+    transition: transform 0.15s ease;
 }
+
 
 .control-panel {
     --panel-bg: #141423;
@@ -232,4 +234,86 @@ body {
     background-color: #2a2a45;
     transform: none;
     box-shadow: none;
+}
+
+/* Разделитель и форма настройки портов в выпадающем меню */
+.dropdown-divider {
+    height: 1px;
+    background-color: #3a3a5c;
+    margin: 4px 0;
+}
+
+.ports-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+    color: #eee;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+
+.ports-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.ports-row input {
+    width: 55px;
+    height: 26px;
+    background-color: #23233C;
+    border: 1px solid #4a4a6c;
+    border-radius: 4px;
+    color: #fff;
+    text-align: center;
+    font-size: 13px;
+}
+
+.ports-row input:focus {
+    outline: none;
+    border-color: #0ff;
+}
+
+.control-panel .dropdown-menu button.apply-ports-btn {
+    width: 100%;
+    height: 32px;
+    background-color: #2e6f95;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 6px;
+    margin-top: 2px;
+}
+
+.control-panel .dropdown-menu button.apply-ports-btn:hover {
+    background-color: #3a89b8;
+    transform: none;
+}
+
+/* Точки входов (слева) и выходов (справа) возле кубика */
+.port {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    pointer-events: auto;
+    z-index: 12;
+}
+
+/* Входы — слева */
+.port-in {
+    left: -14px;
+    background-color: #00e5ff;
+    border: 2px solid #141423;
+}
+
+/* Выходы — справа */
+.port-out {
+    right: -14px;
+    background-color: #ffaa00;
+    border: 2px solid #141423;
 }

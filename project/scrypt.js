@@ -96,7 +96,15 @@ function initControlPanel() {
     const dropdown = document.createElement('div');
     dropdown.classList.add('dropdown-menu');
 
-    const menuItems = [
+        const menuItems = [
+        {
+            label: 'Повернуть влево (-90°)',
+            action: () => rotateSelectedSquares(-90)
+        },
+        {
+            label: 'Повернуть вправо (+90°)',
+            action: () => rotateSelectedSquares(90)
+        },
         {
             label: 'Сбросить масштаб (100%)',
             action: () => {
@@ -116,6 +124,7 @@ function initControlPanel() {
         }
     ];
 
+
     menuItems.forEach(item => {
         const itemBtn = document.createElement('button');
         itemBtn.classList.add('dropdown-item');
@@ -127,8 +136,64 @@ function initControlPanel() {
         dropdown.appendChild(itemBtn);
     });
 
+    // Разделитель и блок настройки входов/выходов
+    const divider = document.createElement('div');
+    divider.classList.add('dropdown-divider');
+    dropdown.appendChild(divider);
+
+    const portsForm = document.createElement('div');
+    portsForm.classList.add('ports-form');
+
+    const inRow = document.createElement('div');
+    inRow.classList.add('ports-row');
+    inRow.innerHTML = '<span>Входы (слева):</span>';
+    const inputsCountInput = document.createElement('input');
+    inputsCountInput.type = 'number';
+    inputsCountInput.min = '0';
+    inputsCountInput.max = '10';
+    inputsCountInput.value = '1';
+    inRow.appendChild(inputsCountInput);
+
+    const outRow = document.createElement('div');
+    outRow.classList.add('ports-row');
+    outRow.innerHTML = '<span>Выходы (справа):</span>';
+    const outputsCountInput = document.createElement('input');
+    outputsCountInput.type = 'number';
+    outputsCountInput.min = '0';
+    outputsCountInput.max = '10';
+    outputsCountInput.value = '1';
+    outRow.appendChild(outputsCountInput);
+
+    const applyBtn = document.createElement('button');
+    applyBtn.classList.add('apply-ports-btn');
+    applyBtn.textContent = 'Применить';
+
+    applyBtn.addEventListener('click', () => {
+        if (selectedSquares.length === 0) {
+            alert('Сначала выберите кубик в режиме «Курсор»!');
+            return;
+        }
+        const inCount = Math.max(0, Math.min(10, parseInt(inputsCountInput.value, 10) || 0));
+        const outCount = Math.max(0, Math.min(10, parseInt(outputsCountInput.value, 10) || 0));
+
+        selectedSquares.forEach(sq => {
+            setSquarePorts(sq, inCount, outCount);
+        });
+        dropdown.classList.remove('open');
+    });
+
+    portsForm.appendChild(inRow);
+    portsForm.appendChild(outRow);
+    portsForm.appendChild(applyBtn);
+    dropdown.appendChild(portsForm);
+
     menuBtn.addEventListener('click', (event) => {
         event.stopPropagation();
+        // Если выбран кубик — подставляем его текущее кол-во входов и выходов
+        if (selectedSquares.length > 0) {
+            inputsCountInput.value = selectedSquares[0].inputs || 0;
+            outputsCountInput.value = selectedSquares[0].outputs || 0;
+        }
         dropdown.classList.toggle('open');
     });
 
@@ -263,9 +328,51 @@ function createSquare(clientX, clientY) {
     });
 }
 
+function setSquarePorts(squareData, inputsCount, outputsCount) {
+    squareData.inputs = inputsCount;
+    squareData.outputs = outputsCount;
+
+    // Удаляем старые точки, если они уже были у этого кубика
+    squareData.element.querySelectorAll('.port').forEach(p => p.remove());
+
+    // Создаём точки входов (слева)
+    for (let i = 0; i < inputsCount; i++) {
+        const port = document.createElement('div');
+        port.classList.add('port', 'port-in');
+        port.dataset.type = 'in';
+        port.dataset.index = i;
+        // Равномерное распределение по высоте кубика
+        const topPercent = ((i + 1) / (inputsCount + 1)) * 100;
+        port.style.top = `${topPercent}%`;
+        squareData.element.appendChild(port);
+    }
+
+    // Создаём точки выходов (справа)
+    for (let i = 0; i < outputsCount; i++) {
+        const port = document.createElement('div');
+        port.classList.add('port', 'port-out');
+        port.dataset.type = 'out';
+        port.dataset.index = i;
+        const topPercent = ((i + 1) / (outputsCount + 1)) * 100;
+        port.style.top = `${topPercent}%`;
+        squareData.element.appendChild(port);
+    }
+}
+
+
 function setCurrentColor(color) {
     currentColor = color;
 }
+
+function rotateSelectedSquares(deltaAngle) {
+    if (selectedSquares.length === 0) return;
+
+    selectedSquares.forEach(sq => {
+        sq.rotation = ((sq.rotation || 0) + deltaAngle) % 360;
+        sq.element.style.transform = `rotate(${sq.rotation}deg)`;
+    });
+}
+
 
 function selectSquare(squareData, append = false) {
     if (!append) deselectAllSquares();
@@ -331,7 +438,9 @@ document.addEventListener('mousedown', function(event) {
     }
 
     if (mode === 'select' && workspace.contains(event.target)) {
-        const clickedSquare = squaresList.find(sq => sq.element === event.target);
+        const squareEl = event.target.closest('.square');
+	const clickedSquare = squaresList.find(sq => sq.element === squareEl);
+
 
         if (clickedSquare) {
             const isAlreadySelected = selectedSquares.includes(clickedSquare);
@@ -462,6 +571,13 @@ if (index !== -1) squaresList.splice(index, 1);
 selectedSquares = [];
 }
 }
+if (mode === 'select' && selectedSquares.length > 0 && event.target.tagName !== 'INPUT') {
+        if (event.code === 'KeyQ') {
+            rotateSelectedSquares(-90);
+        } else if (event.code === 'KeyE') {
+            rotateSelectedSquares(90);
+        }
+    }
 });
 document.addEventListener('keyup', function(event) {
 if (event.code === 'Space') {
