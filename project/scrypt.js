@@ -335,28 +335,29 @@ function setSquarePorts(squareData, inputsCount, outputsCount) {
     // Удаляем старые точки, если они уже были у этого кубика
     squareData.element.querySelectorAll('.port').forEach(p => p.remove());
 
-    // Создаём точки входов (слева)
-    for (let i = 0; i < inputsCount; i++) {
-        const port = document.createElement('div');
-        port.classList.add('port', 'port-in');
-        port.dataset.type = 'in';
-        port.dataset.index = i;
-        // Равномерное распределение по высоте кубика
-        const topPercent = ((i + 1) / (inputsCount + 1)) * 100;
-        port.style.top = `${topPercent}%`;
-        squareData.element.appendChild(port);
+    const PORT_STEP = 14; // Фиксированное расстояние между центрами соседних точек (в пикселях)
+    const centerY = SQUARE_SIZE / 2;
+
+    function renderPorts(count, type) {
+        if (count <= 0) return;
+
+        // Общая высота всего ряда точек от первой до последней
+        const totalSpan = (count - 1) * PORT_STEP;
+        // Координата самой верхней точки, чтобы весь ряд был отцентрирован по середине квадрата
+        const startY = centerY - totalSpan / 2;
+
+        for (let i = 0; i < count; i++) {
+            const port = document.createElement('div');
+            port.classList.add('port', type === 'in' ? 'port-in' : 'port-out');
+            port.dataset.type = type;
+            port.dataset.index = i;
+            port.style.top = `${startY + i * PORT_STEP}px`;
+            squareData.element.appendChild(port);
+        }
     }
 
-    // Создаём точки выходов (справа)
-    for (let i = 0; i < outputsCount; i++) {
-        const port = document.createElement('div');
-        port.classList.add('port', 'port-out');
-        port.dataset.type = 'out';
-        port.dataset.index = i;
-        const topPercent = ((i + 1) / (outputsCount + 1)) * 100;
-        port.style.top = `${topPercent}%`;
-        squareData.element.appendChild(port);
-    }
+    renderPorts(inputsCount, 'in');
+    renderPorts(outputsCount, 'out');
 }
 
 
