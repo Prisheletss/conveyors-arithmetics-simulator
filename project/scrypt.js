@@ -84,6 +84,65 @@ function initControlPanel() {
     selectBtn.addEventListener('click', () => setMode('select'));
     panel.appendChild(selectBtn);
 
+    // --- КНОПКА-ТРОЕТОЧИЕ И ВЫПАДАЮЩЕЕ МЕНЮ СПРАВА ---
+    const menuWrapper = document.createElement('div');
+    menuWrapper.classList.add('menu-wrapper');
+
+    const menuBtn = document.createElement('button');
+    menuBtn.classList.add('menu-btn');
+    menuBtn.textContent = '⋮';
+    menuBtn.title = 'Меню';
+
+    const dropdown = document.createElement('div');
+    dropdown.classList.add('dropdown-menu');
+
+    const menuItems = [
+        {
+            label: 'Сбросить масштаб (100%)',
+            action: () => {
+                camera.zoom = 1;
+                camera.x = -2000;
+                camera.y = -2000;
+                updateCameraTransform();
+            }
+        },
+        {
+            label: 'Очистить доску',
+            action: () => {
+                squaresList.forEach(sq => sq.element.remove());
+                squaresList = [];
+                selectedSquares = [];
+            }
+        }
+    ];
+
+    menuItems.forEach(item => {
+        const itemBtn = document.createElement('button');
+        itemBtn.classList.add('dropdown-item');
+        itemBtn.textContent = item.label;
+        itemBtn.addEventListener('click', () => {
+            item.action();
+            dropdown.classList.remove('open');
+        });
+        dropdown.appendChild(itemBtn);
+    });
+
+    menuBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        dropdown.classList.toggle('open');
+    });
+
+    document.addEventListener('mousedown', (event) => {
+        if (!menuWrapper.contains(event.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
+
+    menuWrapper.appendChild(menuBtn);
+    menuWrapper.appendChild(dropdown);
+    panel.appendChild(menuWrapper);
+    // ---------------------------------------------------
+
     document.body.append(panel);
     initSelectionBox();
 }
