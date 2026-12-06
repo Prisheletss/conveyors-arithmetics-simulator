@@ -5,6 +5,7 @@ const SQUARE_SIZE = 50;
 const SQUARE_COLOR_DEFAULT = '#000';
 const SQUARE_BORDER = '2px solid #f00';
 const WORLD_SIZE = 5000; // Размер внутреннего полотна 5000x5000 px
+const SVG_NS = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
 
 // --- СОСТОЯНИЕ ---
 let currentColor = SQUARE_COLOR_DEFAULT;
@@ -31,6 +32,13 @@ let isSelecting = false;
 let selectStartWorld = { x: 0, y: 0 };
 let tempSelection = [];
 let selectionBox = null;
+// Состояние проводов (соединений)
+let svgLayer = null;
+let connections = []; // { id, fromSquareId, fromPortIndex, toSquareId, toPortIndex, pathElement }
+let isConnecting = false;
+let connectStartPort = null; // { squareId, type, index, element }
+let tempWirePath = null;
+
 
 // --- ЭЛЕМЕНТЫ ---
 const workspace = document.getElementById('workspace');
@@ -50,8 +58,14 @@ function initWorld() {
     world.style.height = `${WORLD_SIZE}px`;
     workspace.appendChild(world);
 
+    // Создаём SVG-слой для проводов
+    svgLayer = document.createElementNS(SVG_NS, 'svg');
+    svgLayer.id = 'connections-layer';
+    world.appendChild(svgLayer);
+
     updateCameraTransform();
 }
+
 
 function initControlPanel() {
     const panel = document.createElement('div');
@@ -120,6 +134,9 @@ function initControlPanel() {
                 squaresList.forEach(sq => sq.element.remove());
                 squaresList = [];
                 selectedSquares = [];
+		connections.forEach(c => c.pathElement.remove());
+		connections = [];
+
             }
         }
     ];
@@ -358,6 +375,109 @@ function setSquarePorts(squareData, inputsCount, outputsCount) {
 
     renderPorts(inputsCount, 'in');
     renderPorts(outputsCount, 'out');
+    updateAllConnections();
+
+}
+
+// Вычисляет точные мировые координаты центра точки (порта)
+function getPortWorldCenter(squareData, type, index) {
+    const portEl = squareData.element.querySelector(`.port[data-type="${type}"][data-index="${index}"]`);
+    if (!portEl) return null;
+
+    const portRect = portEl.getBoundingClientRect();
+    const centerClientX = portRect.left + portRect.width / 2;
+    const centerClientY = portRect.top + portRect.height / 2;
+
+    return screenToWorld(centerClientX, centerClientY);
+}
+
+
+// Формирует плавную линию без петель между двумя точками
+function buildWirePathD(p1, p2) {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+
+    // Если выход правее входа (обратное соединение) — делаем аккуратный обход по вертикали
+    if (dx < 0) {
+        const offset = Math.min(60, Math.abs(dx) * 0.4 + 25);
+        const midY = (p1.y + p2.y) / 2;
+        return `M ${p1.x} ${p1.y} C ${p1.x + offset} ${p1.y}, ${p1.x + offset} ${midY}, ${(p1.x + p2.x) / 2} ${midY} S ${p2.x - offset} ${p2.y}, ${p2.x} ${p2.y}`;
+    }
+
+    // Стандартная плавная S-кривая слева направо
+    const curveOffset = Math.max(30, dx * 0.45);
+    return `M ${p1.x} ${p1.y} C ${p1.x + curveOffset} ${p1.y}, ${p2.x - curveOffset} ${p2.y}, ${p2.x} ${p2.y}`;
+}
+
+
+// Создаёт постоянное соединение от ВЫХОДА (out) ко ВХОДУ (in)
+function createConnection(outSquareId, outIndex, inSquareId, inIndex) {
+    // Проверяем, нет ли уже точно такого же дубликата провода
+    const exists = connections.some(c =>
+        c.fromSquareId === outSquareId &&
+        c.fromPortIndex === outIndex &&
+        c.toSquareId === inSquareId &&
+        c.toPortIndex === inIndex
+    );
+    if (exists) return;
+
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.classList.add('wire');
+    path.title = 'Двойной клик — удалить провод';
+
+    const connObj = {
+        id: Date.now() + Math.random(),
+        fromSquareId: outSquareId,
+        fromPortIndex: outIndex,
+        toSquareId: inSquareId,
+        toPortIndex: inIndex,
+        pathElement: path
+    };
+
+    // Удаление провода по двойному клику
+    path.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        removeConnection(connObj.id);
+    });
+
+    svgLayer.appendChild(path);
+    connections.push(connObj);
+    updateAllConnections();
+}
+
+function removeConnection(connId) {
+    const index = connections.findIndex(c => c.id === connId);
+    if (index !== -1) {
+        connections[index].pathElement.remove();
+        connections.splice(index, 1);
+    }
+}
+
+// Перерисовывает все провода (при движении, повороте или изменении портов)
+function updateAllConnections() {
+    for (let i = connections.length - 1; i >= 0; i--) {
+        const conn = connections[i];
+        const fromSq = squaresList.find(s => s.id === conn.fromSquareId);
+        const toSq = squaresList.find(s => s.id === conn.toSquareId);
+
+        if (!fromSq || !toSq) {
+            conn.pathElement.remove();
+            connections.splice(i, 1);
+            continue;
+        }
+
+        const p1 = getPortWorldCenter(fromSq, 'out', conn.fromPortIndex);
+        const p2 = getPortWorldCenter(toSq, 'in', conn.toPortIndex);
+
+        if (!p1 || !p2) {
+            // Если порт удалили при уменьшении количества входов/выходов
+            conn.pathElement.remove();
+            connections.splice(i, 1);
+            continue;
+        }
+
+        conn.pathElement.setAttribute('d', buildWirePathD(p1, p2));
+    }
 }
 
 
@@ -371,6 +491,9 @@ function rotateSelectedSquares(deltaAngle) {
     selectedSquares.forEach(sq => {
         sq.rotation = ((sq.rotation || 0) + deltaAngle) % 360;
         sq.element.style.transform = `rotate(${sq.rotation}deg)`;
+	updateAllConnections();
+	setTimeout(updateAllConnections, 160);
+
     });
 }
 
@@ -439,6 +562,25 @@ document.addEventListener('mousedown', function(event) {
     }
 
     if (mode === 'select' && workspace.contains(event.target)) {
+	const portEl = event.target.closest('.port');
+        if (portEl) {
+            const parentSqEl = portEl.closest('.square');
+            const sqData = squaresList.find(sq => sq.element === parentSqEl);
+            if (sqData) {
+                isConnecting = true;
+                connectStartPort = {
+                    squareId: sqData.id,
+                    type: portEl.dataset.type,
+                    index: parseInt(portEl.dataset.index, 10),
+                    element: portEl
+                };
+
+                tempWirePath = document.createElementNS(SVG_NS, 'path');
+                tempWirePath.classList.add('wire-temp');
+                svgLayer.appendChild(tempWirePath);
+            }
+            return;
+        }
         const squareEl = event.target.closest('.square');
 	const clickedSquare = squaresList.find(sq => sq.element === squareEl);
 
@@ -510,8 +652,22 @@ document.addEventListener('mousemove', function(event) {
                 sq.x = newX;
                 sq.y = newY;
             });
+	updateAllConnections();
         }
 
+        if (isConnecting && connectStartPort && tempWirePath) {
+            const startSq = squaresList.find(s => s.id === connectStartPort.squareId);
+            const startPos = getPortWorldCenter(startSq, connectStartPort.type, connectStartPort.index);
+            const mouseWorld = screenToWorld(event.clientX, event.clientY);
+
+            if (startPos) {
+                const d = connectStartPort.type === 'out'
+                    ? buildWirePathD(startPos, mouseWorld)
+                    : buildWirePathD(mouseWorld, startPos);
+                tempWirePath.setAttribute('d', d);
+            }
+            return;
+        }
         if (isSelecting) {
 const currentWorld = screenToWorld(event.clientX, event.clientY);
 const left = Math.min(selectStartWorld.x, currentWorld.x);
@@ -542,7 +698,31 @@ tempSelection.splice(index, 1);
 }
 }
 });
-document.addEventListener('mouseup', function() {
+document.addEventListener('mouseup', function(event) {
+ if (isConnecting) {
+        const targetPortEl = event.target.closest('.port');
+        if (targetPortEl && connectStartPort) {
+            const targetSqEl = targetPortEl.closest('.square');
+            const targetSq = squaresList.find(s => s.element === targetSqEl);
+            const targetType = targetPortEl.dataset.type;
+            const targetIndex = parseInt(targetPortEl.dataset.index, 10);
+
+            if (targetSq && targetType !== connectStartPort.type) {
+                if (connectStartPort.type === 'out') {
+                    createConnection(connectStartPort.squareId, connectStartPort.index, targetSq.id, targetIndex);
+                } else {
+                    createConnection(targetSq.id, targetIndex, connectStartPort.squareId, connectStartPort.index);
+                }
+            }
+        }
+
+        if (tempWirePath) {
+            tempWirePath.remove();
+            tempWirePath = null;
+        }
+        isConnecting = false;
+        connectStartPort = null;
+    }
 if (isPanning) {
 isPanning = false;
 updateCursor();
@@ -570,6 +750,7 @@ const index = squaresList.findIndex(s => s.id === sq.id);
 if (index !== -1) squaresList.splice(index, 1);
 });
 selectedSquares = [];
+updateAllConnections();
 }
 }
 if (mode === 'select' && selectedSquares.length > 0 && event.target.tagName !== 'INPUT') {
