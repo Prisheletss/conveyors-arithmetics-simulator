@@ -204,6 +204,32 @@ function initControlPanel() {
     portsForm.appendChild(applyBtn);
     dropdown.appendChild(portsForm);
 
+    const colorDivider = document.createElement('div');
+    colorDivider.classList.add('dropdown-divider');
+    dropdown.appendChild(colorDivider);
+
+    const colorSection = document.createElement('div');
+    colorSection.classList.add('color-picker-section');
+    colorSection.innerHTML = '<span>Цвет квадрата:</span>';
+
+    const swatchesRow = document.createElement('div');
+    swatchesRow.classList.add('color-swatches');
+
+    colors.forEach(item => {
+        const swatchBtn = document.createElement('button');
+        swatchBtn.classList.add('color-swatch-btn');
+        swatchBtn.style.backgroundColor = item.hex;
+        swatchBtn.title = item.label;
+        swatchBtn.addEventListener('click', () => {
+            changeSelectedSquaresColor(item.hex);
+            dropdown.classList.remove('open');
+        });
+        swatchesRow.appendChild(swatchBtn);
+    });
+
+    colorSection.appendChild(swatchesRow);
+    dropdown.appendChild(colorSection);
+
     menuBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         // Если выбран кубик — подставляем его текущее кол-во входов и выходов
@@ -484,6 +510,19 @@ function updateAllConnections() {
 function setCurrentColor(color) {
     currentColor = color;
 }
+
+function changeSelectedSquaresColor(newColor) {
+    if (selectedSquares.length === 0) {
+        alert('Сначала выберите квадрат в режиме «Курсор»!');
+        return;
+    }
+
+    selectedSquares.forEach(sq => {
+        sq.color = newColor;
+        sq.element.style.backgroundColor = newColor;
+    });
+}
+
 
 function rotateSelectedSquares(deltaAngle) {
     if (selectedSquares.length === 0) return;

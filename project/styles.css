@@ -365,3 +365,33 @@ body {
     box-shadow: 0 0 8px #fff;
     z-index: 20;
 }
+
+/* Блок смены цвета выделенных квадратов в выпадающем меню */
+.color-picker-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    color: #eee;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+
+.color-swatches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-panel .dropdown-menu button.color-swatch-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid #fff;
+    cursor: pointer;
+}
+
+.control-panel .dropdown-menu button.color-swatch-btn:hover {
+    transform: scale(1.1);
+}
