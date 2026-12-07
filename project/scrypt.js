@@ -232,23 +232,25 @@ function initControlPanel() {
     colorSection.appendChild(swatchesRow);
     dropdown.appendChild(colorSection);
 
-        menuBtn.addEventListener('click', (event) => {
+    menuBtn.addEventListener('click', (event) => {
         event.stopPropagation();
 
         if (selectedSquares.length > 0) {
             inputsCountInput.value = selectedSquares[0].inputs || 0;
             outputsCountInput.value = selectedSquares[0].outputs || 0;
 
-            const isLocked = selectedSquares.some(
+            const hasWhiteOrBlack = selectedSquares.some(
                 sq => sq.color === '#ffffff' || sq.color === '#000000'
             );
-            inputsCountInput.disabled = isLocked;
-            outputsCountInput.disabled = isLocked;
-            applyBtn.disabled = isLocked;
+            const hasRed = selectedSquares.some(sq => sq.color === '#ff0000');
+            const hasGreen = selectedSquares.some(sq => sq.color === '#00ff00');
 
-            // Блокируем кнопки выбора цвета в выпадающем меню (если они там есть)
+            inputsCountInput.disabled = hasWhiteOrBlack || hasRed;
+            outputsCountInput.disabled = hasWhiteOrBlack || hasGreen;
+            applyBtn.disabled = hasWhiteOrBlack;
+
             dropdown.querySelectorAll('.color-swatch-btn').forEach(btn => {
-                btn.disabled = isLocked;
+                btn.disabled = hasWhiteOrBlack;
             });
         } else {
             inputsCountInput.disabled = false;
@@ -397,18 +399,27 @@ function createSquare(clientX, clientY) {
         setSquarePorts(createdSq, 0, 1);
     } else if (currentColor === '#000000') {
         setSquarePorts(createdSq, 1, 0);
+    } else if (currentColor === '#ff0000') {
+        setSquarePorts(createdSq, 1, 1);
+    } else if (currentColor === '#00ff00') {
+        setSquarePorts(createdSq, 1, 1);
     }
 
 }
 
 function setSquarePorts(squareData, inputsCount, outputsCount) {
-    if (squareData.color === '#ffffff') {
+        if (squareData.color === '#ffffff') {
         inputsCount = 0;
         outputsCount = 1;
     } else if (squareData.color === '#000000') {
         inputsCount = 1;
         outputsCount = 0;
+    } else if (squareData.color === '#ff0000') {
+        inputsCount = 1;
+    } else if (squareData.color === '#00ff00') {
+        outputsCount = 1;
     }
+
     squareData.inputs = inputsCount;
     squareData.outputs = outputsCount;
 
@@ -554,11 +565,30 @@ function changeSelectedSquaresColor(newColor) {
         return;
     }
 
+    // Нельзя перекрашивать в белый или чёрный
+    if (newColor === '#ffffff' || newColor === '#000000') return;
+
     selectedSquares.forEach(sq => {
+        if (sq.color === '#ffffff' || sq.color === '#000000') return;
+        if (sq.color === newColor) return;
+
+        const prevInputs = sq.inputs || 1;
+        const prevOutputs = sq.outputs || 1;
+
         sq.color = newColor;
         sq.element.style.backgroundColor = newColor;
+
+        if (newColor === '#ff0000') {
+            // Красный: 1 вход, а выходов берём столько, сколько раньше было входов
+            setSquarePorts(sq, 1, prevInputs);
+        } else if (newColor === '#00ff00') {
+            // Зелёный: 1 выход, а входов берём столько, сколько раньше было выходов
+            setSquarePorts(sq, prevOutputs, 1);
+        }
     });
+
 }
+
 
 
 function rotateSelectedSquares(deltaAngle) {
