@@ -204,6 +204,34 @@ function initControlPanel() {
     portsForm.appendChild(inRow);
     portsForm.appendChild(outRow);
     portsForm.appendChild(applyBtn);
+    // --- НАСТРОЙКА СКОРОСТИ ГЕНЕРАЦИИ ДЛЯ БЕЛОГО КВАДРАТА ---
+    const rateRow = document.createElement('div');
+    rateRow.classList.add('ports-row');
+    rateRow.innerHTML = '<span>Скорость (/мин):</span>';
+    const rateInput = document.createElement('input');
+    rateInput.type = 'number';
+    rateInput.min = '0';
+    rateInput.max = '6000';
+    rateInput.value = '60';
+    rateRow.appendChild(rateInput);
+
+    const applyRateBtn = document.createElement('button');
+    applyRateBtn.classList.add('apply-ports-btn');
+    applyRateBtn.textContent = 'Задать скорость';
+    applyRateBtn.addEventListener('click', () => {
+        const newRate = Math.max(0, parseFloat(rateInput.value) || 0);
+        selectedSquares.forEach(sq => {
+            if (sq.color === '#ffffff') {
+                sq.ratePerMinute = newRate;
+            }
+        });
+        dropdown.classList.remove('open');
+    });
+
+    portsForm.appendChild(rateRow);
+    portsForm.appendChild(applyRateBtn);
+    // -------------------------------------------------------
+
     dropdown.appendChild(portsForm);
 
     const colorDivider = document.createElement('div');
@@ -234,6 +262,14 @@ function initControlPanel() {
 
     menuBtn.addEventListener('click', (event) => {
         event.stopPropagation();
+
+            const hasWhite = selectedSquares.some(sq => sq.color === '#ffffff');
+            rateInput.disabled = !hasWhite;
+            applyRateBtn.disabled = !hasWhite;
+            if (hasWhite) {
+                const whiteSq = selectedSquares.find(sq => sq.color === '#ffffff');
+                rateInput.value = whiteSq.ratePerMinute ?? 60;
+            }
 
         if (selectedSquares.length > 0) {
             inputsCountInput.value = selectedSquares[0].inputs || 0;
@@ -300,6 +336,11 @@ function screenToWorld(clientX, clientY) {
         y: (localY - camera.y) / camera.zoom
     };
 }
+
+workspace.addEventListener('contextmenu', function(event) {
+    event.preventDefault();
+});
+
 
 function clampCamera() {
     const rect = workspace.getBoundingClientRect();
@@ -397,6 +438,14 @@ function createSquare(clientX, clientY) {
     const createdSq = squaresList[squaresList.length - 1];
     if (currentColor === '#ffffff') {
         setSquarePorts(createdSq, 0, 1);
+        createdSq.resources = 0;
+        createdSq.ratePerMinute = 60; // Скорость по умолчанию: 60 в мин (1 в сек)
+
+        const label = document.createElement('div');
+        label.classList.add('resource-label');
+        label.textContent = '0';
+        createdSq.element.appendChild(label);
+        createdSq.resourceLabel = label;
     } else if (currentColor === '#000000') {
         setSquarePorts(createdSq, 1, 0);
     } else if (currentColor === '#ff0000') {
@@ -654,19 +703,22 @@ document.addEventListener('mousedown', function(event) {
         return;
     }
 
-    if (event.button !== 0) return;
+    const isDrawClick = (mode === 'draw' && event.button === 0);
+    const isSelectAction = (mode === 'select' && event.button === 0) || (mode === 'draw' && event.button === 2);
+
+    if (!isDrawClick && !isSelectAction) return;
 
     if (workspace.contains(event.target)) {
         event.preventDefault();
     }
 
-    if (mode === 'draw' && workspace.contains(event.target)) {
+    if (isDrawClick && workspace.contains(event.target)) {
         deselectAllSquares();
         createSquare(event.clientX, event.clientY);
         return;
     }
 
-    if (mode === 'select' && workspace.contains(event.target)) {
+    if (isSelectAction && workspace.contains(event.target)) {
 	const portEl = event.target.closest('.port');
         if (portEl) {
             const parentSqEl = portEl.closest('.square');
@@ -729,7 +781,7 @@ document.addEventListener('mousemove', function(event) {
         return;
     }
 
-    if (mode === 'select') {
+    if (mode === 'select' || isDragging || isSelecting || isConnecting) {
         if (isDragging && selectedSquares.length > 0) {
             const currentWorld = screenToWorld(event.clientX, event.clientY);
             const minX = 0;
@@ -847,7 +899,7 @@ if (event.code === 'Space' && !isSpacePressed) {
 isSpacePressed = true;
 updateCursor();
 }
-if ((event.key === 'Delete' || event.key === 'Backspace') && mode === 'select') {
+if ((event.key === 'Delete' || event.key === 'Backspace') && selectedSquares.length > 0) {
 if (selectedSquares.length > 0) {
 selectedSquares.forEach(sq => {
 sq.element.remove();
@@ -858,7 +910,7 @@ selectedSquares = [];
 updateAllConnections();
 }
 }
-if (mode === 'select' && selectedSquares.length > 0 && event.target.tagName !== 'INPUT') {
+if (selectedSquares.length > 0 && event.target.tagName !== 'INPUT') {
         if (event.code === 'KeyQ') {
             rotateSelectedSquares(-90);
         } else if (event.code === 'KeyE') {
@@ -872,3 +924,14 @@ isSpacePressed = false;
 updateCursor();
 }
 });
+
+// Каждую секунду увеличиваем ресурсы в белых квадратах на (скорость_в_минуту / 60)
+setInterval(() => {
+    squaresList.forEach(sq => {
+        if (sq.color === '#ffffff' && sq.resourceLabel) {
+            sq.resources = (sq.resources || 0) + (sq.ratePerMinute || 0) / 60;
+            // Округляем до 2 знаков после запятой (убирая лишние нули), чтобы видеть дробный прирост
+            sq.resourceLabel.textContent = Number(sq.resources.toFixed(2));
+        }
+    });
+}, 1000);

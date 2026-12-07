@@ -406,3 +406,22 @@ body {
 .control-panel .dropdown-menu button.color-swatch-btn:hover {
     transform: scale(1.1);
 }
+
+/* Счётчик ресурсов над белым квадратом */
+.resource-label {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(20, 20, 35, 0.85);
+    color: #ffffff;
+    border: 1px solid #4a4a6c;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 15;
+}
