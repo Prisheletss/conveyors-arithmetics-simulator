@@ -136,13 +136,24 @@ body {
     background-color: #33ff33;
 }
 
-.control-panel button[data-color="#0000ff"] {
-    background-color: #0000ff;
+.control-panel button[data-color="#ffffff"] {
+    background-color: #ffffff;
+    color: #141423;
 }
 
-.control-panel button[data-color="#0000ff"]:hover:not(:disabled) {
-    background-color: #3333ff;
+.control-panel button[data-color="#ffffff"]:hover:not(:disabled) {
+    background-color: #e6e6e6;
 }
+
+.control-panel button[data-color="#000000"] {
+    background-color: #000000;
+    border: 1px solid #4a4a6c;
+}
+
+.control-panel button[data-color="#000000"]:hover:not(:disabled) {
+    background-color: #1a1a1a;
+}
+
 
 .square.selected {
     border-color: #0ff !important;
