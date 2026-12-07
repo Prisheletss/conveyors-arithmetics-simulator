@@ -48,6 +48,8 @@ body {
     border-radius: 4px;
     user-select: none;
     -webkit-user-drag: none;
+    transition: transform 0.15s ease;
+    z-index: 4;
 }
 
 .control-panel {
@@ -163,4 +165,233 @@ body {
 
 .cursor-select:active {
     cursor: grabbing !important;
+}
+/* Контейнер для кнопки-троеточия справа на панели */
+.menu-wrapper {
+    position: absolute;
+    right: 25px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+}
+
+/* Сама кнопка с троеточием */
+.control-panel button.menu-btn {
+    width: 40px;
+    height: 40px;
+    background-color: #2c2c44;
+    color: white;
+    font-size: 20px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.control-panel button.menu-btn:hover {
+    background-color: #3d3d5c;
+}
+
+/* Выпадающее меню */
+.dropdown-menu {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    min-width: 190px;
+    background-color: #141423;
+    border: 1px solid #4a4a6c;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    padding: 6px;
+    display: none; /* Скрыто по умолчанию */
+    flex-direction: column;
+    gap: 4px;
+    z-index: 200;
+}
+
+.dropdown-menu.open {
+    display: flex;
+}
+
+/* Пункты внутри выпадающего меню */
+.control-panel .dropdown-menu button.dropdown-item {
+    width: 100%;
+    height: 36px;
+    background-color: transparent;
+    color: #eee;
+    font-size: 14px;
+    font-weight: normal;
+    text-align: left;
+    padding: 0 12px;
+    border-radius: 6px;
+    transform: none;
+    box-shadow: none;
+}
+
+.control-panel .dropdown-menu button.dropdown-item:hover {
+    background-color: #2a2a45;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Разделитель и форма настройки портов в выпадающем меню */
+.dropdown-divider {
+    height: 1px;
+    background-color: #3a3a5c;
+    margin: 4px 0;
+}
+
+.ports-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+    color: #eee;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+
+.ports-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.ports-row input {
+    width: 55px;
+    height: 26px;
+    background-color: #23233C;
+    border: 1px solid #4a4a6c;
+    border-radius: 4px;
+    color: #fff;
+    text-align: center;
+    font-size: 13px;
+}
+
+.ports-row input:focus {
+    outline: none;
+    border-color: #0ff;
+}
+
+.control-panel .dropdown-menu button.apply-ports-btn {
+    width: 100%;
+    height: 32px;
+    background-color: #2e6f95;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 6px;
+    margin-top: 2px;
+}
+
+.control-panel .dropdown-menu button.apply-ports-btn:hover {
+    background-color: #3a89b8;
+    transform: none;
+}
+
+/* Точки входов (слева) и выходов (справа) возле кубика */
+.port {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    pointer-events: auto;
+    z-index: 12;
+}
+
+/* Входы — слева */
+.port-in {
+    left: -14px;
+    background-color: #00e5ff;
+    border: 2px solid #141423;
+}
+
+/* Выходы — справа */
+.port-out {
+    right: -14px;
+    background-color: #ffaa00;
+    border: 2px solid #141423;
+}
+/* SVG-слой для проводов внутри #canvas-world */
+#connections-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    overflow: visible;
+}
+
+/* Сама соединительная линия (провод) */
+.wire {
+    fill: none;
+    stroke: #00e5ff;
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+    pointer-events: stroke; /* Позволяет кликать по линии для удаления */
+    cursor: pointer;
+    transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+
+.wire:hover {
+    stroke: #ff4d4d;
+    stroke-width: 4px;
+}
+
+/* Временный провод, который тянется за курсором */
+.wire-temp {
+    fill: none;
+    stroke: #ffaa00;
+    stroke-width: 2px;
+    stroke-dasharray: 6 4;
+    pointer-events: none;
+}
+
+/* Подсветка точек при наведении */
+.port {
+    cursor: crosshair;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.port:hover {
+    transform: translateY(-50%) scale(1.35);
+    box-shadow: 0 0 8px #fff;
+    z-index: 20;
+}
+
+/* Блок смены цвета выделенных квадратов в выпадающем меню */
+.color-picker-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    color: #eee;
+    font-family: sans-serif;
+    font-size: 13px;
+}
+
+.color-swatches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-panel .dropdown-menu button.color-swatch-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid #fff;
+    cursor: pointer;
+}
+
+.control-panel .dropdown-menu button.color-swatch-btn:hover {
+    transform: scale(1.1);
 }
