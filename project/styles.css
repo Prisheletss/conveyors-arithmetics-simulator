@@ -136,13 +136,24 @@ body {
     background-color: #33ff33;
 }
 
-.control-panel button[data-color="#0000ff"] {
-    background-color: #0000ff;
+.control-panel button[data-color="#ffffff"] {
+    background-color: #ffffff;
+    color: #141423;
 }
 
-.control-panel button[data-color="#0000ff"]:hover:not(:disabled) {
-    background-color: #3333ff;
+.control-panel button[data-color="#ffffff"]:hover:not(:disabled) {
+    background-color: #e6e6e6;
 }
+
+.control-panel button[data-color="#000000"] {
+    background-color: #000000;
+    border: 1px solid #4a4a6c;
+}
+
+.control-panel button[data-color="#000000"]:hover:not(:disabled) {
+    background-color: #1a1a1a;
+}
+
 
 .square.selected {
     border-color: #0ff !important;
@@ -394,4 +405,23 @@ body {
 
 .control-panel .dropdown-menu button.color-swatch-btn:hover {
     transform: scale(1.1);
+}
+
+/* Счётчик ресурсов над белым квадратом */
+.resource-label {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(20, 20, 35, 0.85);
+    color: #ffffff;
+    border: 1px solid #4a4a6c;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 15;
 }
