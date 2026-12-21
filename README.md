@@ -65,5 +65,3 @@
 
 ## 🔗 Ссылки
 + [Теория](https://github.com/Prisheletss/Satisfactory-calculator-unofficial-/blob/main/%D0%BA%D0%BD%D0%B8%D0%B3%D0%B0%20%D0%BF%D1%80%D0%BE%20%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7%20%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D0%B9%D0%B5%D1%80%D0%BE%D0%B2/(main)%20%D0%90%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7%20%D0%BA%D0%BE%D0%BD%D0%B2%D0%B5%D0%B9%D0%B5%D1%80%D0%BE%D0%B2.pdf)
-+ [Курсовая по "Проектной деятельности"](https://docs.google.com/document/d/1WCgbvwedgbVG0MYT9-4J41eJ12QhsNsR-TMg2R27U3w/edit?tab=t.0)
-+ [Курсовая по "Программированию"](https://docs.google.com/document/d/1MLpuavTdKUqYmbojOQAeFiXAN6VSp7y_aMw7tlvenDQ/edit?usp=sharing)
